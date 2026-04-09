@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0a0a0a;
+    color: #e0e0e0;
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #111;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #00ff8855;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #00ff88aa;
+  }
+
+  /* Selection */
+  ::selection {
+    background: #00ff8833;
+    color: #00ff88;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-6 py-2.5 bg-transparent border border-accent text-accent font-mono text-sm
+           hover:bg-accent hover:text-bg transition-all duration-200 
+           disabled:opacity-40 disabled:cursor-not-allowed
+           relative overflow-hidden;
+  }
+
+  .btn-danger {
+    @apply px-6 py-2.5 bg-transparent border border-red text-red font-mono text-sm
+           hover:bg-red hover:text-bg transition-all duration-200
+           disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .btn-ghost {
+    @apply px-4 py-2 text-muted font-mono text-sm hover:text-accent transition-colors duration-200;
+  }
+
+  .input-field {
+    @apply w-full bg-surface border border-border text-white font-mono text-sm
+           px-4 py-3 focus:outline-none focus:border-accent transition-colors duration-200
+           placeholder:text-muted;
+  }
+
+  .card {
+    @apply bg-card border border-border p-5 transition-all duration-300;
+  }
+
+  .card:hover {
+    @apply border-accent/30;
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.05);
+  }
+
+  .glow-text {
+    text-shadow: 0 0 10px currentColor;
+  }
+
+  .terminal-line::before {
+    content: '> ';
+    color: #00ff88;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 text-xs font-mono border;
+  }
+}
+
+/* Scanline overlay effect */
+.scanlines::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.03) 2px,
+    rgba(0, 0, 0, 0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Grid background */
+.bg-grid {
+  background-image: 
+    linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Neon border glow */
+.neon-border {
+  box-shadow: 0 0 0 1px #00ff8822, 0 0 15px #00ff8811;
+}
+
+.neon-border:hover {
+  box-shadow: 0 0 0 1px #00ff8855, 0 0 30px #00ff8822;
+}
+
+/* Progress bar animation */
+@keyframes progressFill {
+  from { width: 0%; }
+  to { width: var(--progress-width); }
+}
+
+.progress-bar {
+  animation: progressFill 1s ease-out forwards;
+}
+
+/* Typing cursor */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.cursor::after {
+  content: '_';
+  animation: blink 1s step-end infinite;
+  color: #00ff88;
+}
+
+/* Category colors */
+.cat-web { color: #00d4ff; border-color: #00d4ff44; }
+.cat-pwn { color: #ff3366; border-color: #ff336644; }
+.cat-crypto { color: #ffd700; border-color: #ffd70044; }
+.cat-rev { color: #a855f7; border-color: #a855f744; }
+.cat-forensics { color: #f97316; border-color: #f9731644; }
+.cat-misc { color: #00ff88; border-color: #00ff8844; }
+.cat-docker { color: #00d4ff; border-color: #00d4ff44; }
+.cat-static { color: #00ff88; border-color: #00ff8844; }

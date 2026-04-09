@@ -1,0 +1,21 @@
+FROM ubuntu:20.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt update && apt install -y \
+    openssh-server \
+    sudo \
+    && mkdir /var/run/sshd
+
+# Create user
+RUN useradd -m ctfuser && echo "ctfuser:ctfpass" | chpasswd && adduser ctfuser sudo
+
+# Enable password login
+RUN sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config
+
+# Optional: add challenge file
+RUN echo "flag{docker_test}" > /home/ctfuser/flag.txt
+
+EXPOSE 22
+
+CMD ["/usr/sbin/sshd", "-D"]
