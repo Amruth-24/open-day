@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const { getChallenges, createChallenge, uploadFile, deleteChallenge, downloadFile } = require('../controllers/challengeController');
+const { getChallenges, createChallenge, uploadFile, updateChallenge, deleteChallenge, downloadFile } = require('../controllers/challengeController');
 const { authenticateToken } = require('../middleware/auth');
 const multer = require('multer');
 
@@ -48,6 +48,10 @@ router.post('/upload', authenticateToken, (req, res, next) => {
   next();
 }, upload.single('file'), uploadFile);
 router.get('/:id/download', authenticateToken, downloadFile);
+router.put('/:id', authenticateToken, (req, res, next) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ message: 'Admin only' });
+  next();
+}, updateChallenge);
 router.delete('/:id', authenticateToken, (req, res, next) => {
   if (req.user.role !== 'admin') return res.status(403).json({ message: 'Admin only' });
   next();

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   X, Flag, Send, CheckCircle, XCircle, Container, FileText,
-  Clock, Download, AlertTriangle, Loader, ExternalLink, Square
+  Clock, Download, AlertTriangle, Loader, ExternalLink, Square,
+  Image, Archive
 } from 'lucide-react'
 import { submitFlag } from '../services/submission.service'
-import { downloadChallengeFile } from '../services/challenge.service'
+import { downloadChallengeFile, fetchFilePreview } from '../services/challenge.service'
 import { startInstance, stopInstance } from '../services/docker.service'
 import useNotificationStore from '../store/useNotificationStore'
 import { getCategoryClass, getTypeLabel, formatDate, isChallengeActive, calcScore } from '../utils/helpers'
@@ -17,6 +18,8 @@ export default function FlagModal({ challenge, onClose, onSolved, alreadySolved 
   const [dockerPort, setDockerPort] = useState(null)
   const [dockerLoading, setDockerLoading] = useState(false)
   const [dockerActive, setDockerActive] = useState(false)
+  const [filePreview, setFilePreview] = useState(null)   // { type, data, name, size, mimeType }
+  const [previewLoading, setPreviewLoading] = useState(false)
   const inputRef = useRef(null)
   const addNotification = useNotificationStore((s) => s.addNotification)
 
@@ -28,6 +31,18 @@ export default function FlagModal({ challenge, onClose, onSolved, alreadySolved 
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [onClose])
+
+  // Auto-load file preview when modal opens
+  useEffect(() => {
+    if (!challenge.file_path) return
+    let cancelled = false
+    setPreviewLoading(true)
+    fetchFilePreview(challenge.id)
+      .then((preview) => { if (!cancelled) setFilePreview(preview) })
+      .catch(() => { /* silently ignore — download button still works */ })
+      .finally(() => { if (!cancelled) setPreviewLoading(false) })
+    return () => { cancelled = true }
+  }, [challenge.id, challenge.file_path])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -166,24 +181,92 @@ export default function FlagModal({ challenge, onClose, onSolved, alreadySolved 
             </p>
           </div>
 
-          {/* File download */}
+          {/* File preview + download */}
           {challenge.file_path && (
-            <div className="flex items-center gap-3">
-              <Download size={14} className="text-cyan" />
-              <span className="text-sm text-muted">Attachment available</span>
-              <button
-                onClick={async () => {
-                  try {
-                    await downloadChallengeFile(challenge.id)
-                    toast.success('File downloaded successfully')
-                  } catch (err) {
-                    toast.error(err.response?.data?.message || 'Failed to download file')
-                  }
-                }}
-                className="text-cyan text-xs hover:underline flex items-center gap-1"
-              >
-                Download <ExternalLink size={10} />
-              </button>
+            <div className="border border-border bg-surface">
+              {/* Preview header */}
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
+                <span className="text-xs text-muted tracking-widest flex items-center gap-2">
+                  <Download size={11} className="text-cyan" />
+                  ATTACHMENT
+                </span>
+                <button
+                  onClick={async () => {
+                    try {
+                      await downloadChallengeFile(challenge.id)
+                      toast.success('File downloaded successfully')
+                    } catch (err) {
+                      toast.error(err.response?.data?.message || 'Failed to download file')
+                    }
+                  }}
+                  className="flex items-center gap-1.5 text-xs text-cyan hover:text-cyan/80 transition-colors border border-cyan/30 hover:border-cyan/60 px-2.5 py-1"
+                >
+                  <Download size={11} />
+                  Download
+                </button>
+              </div>
+
+              {/* Preview body */}
+              <div className="p-4">
+                {previewLoading && (
+                  <div className="flex items-center gap-2 text-muted text-xs py-2">
+                    <Loader size={12} className="animate-spin" />
+                    Loading preview…
+                  </div>
+                )}
+
+                {!previewLoading && filePreview?.type === 'image' && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex justify-center bg-black/30 rounded overflow-hidden">
+                      <img
+                        src={filePreview.data}
+                        alt={filePreview.name}
+                        className="max-h-56 max-w-full object-contain"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Image size={11} className="text-muted" />
+                      <span className="text-xs font-mono text-white/70">{filePreview.name}</span>
+                      <span className="text-xs text-muted ml-auto">{(filePreview.size / 1024).toFixed(1)} KB</span>
+                    </div>
+                  </div>
+                )}
+
+                {!previewLoading && filePreview?.type === 'text' && (
+                  <div className="flex flex-col gap-2">
+                    <pre className="text-xs text-white/70 font-mono bg-black/30 p-3 rounded overflow-auto max-h-44 whitespace-pre-wrap break-all leading-relaxed">
+                      {filePreview.data}
+                      {filePreview.data?.length >= 600 ? '\n\n… (truncated)' : ''}
+                    </pre>
+                    <div className="flex items-center gap-2">
+                      <FileText size={11} className="text-muted" />
+                      <span className="text-xs font-mono text-white/70">{filePreview.name}</span>
+                      <span className="text-xs text-muted ml-auto">{(filePreview.size / 1024).toFixed(1)} KB</span>
+                    </div>
+                  </div>
+                )}
+
+                {!previewLoading && filePreview?.type === 'other' && (
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 flex items-center justify-center bg-cyan/10 border border-cyan/30 rounded flex-shrink-0">
+                      <Archive size={20} className="text-cyan" />
+                    </div>
+                    <div>
+                      <div className="text-sm text-white font-mono">{filePreview.name}</div>
+                      <div className="text-xs text-muted mt-0.5">
+                        {filePreview.size ? `${(filePreview.size / 1024).toFixed(1)} KB` : 'Unknown size'} · {filePreview.mimeType || 'Binary / Archive'}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {!previewLoading && !filePreview && (
+                  <div className="flex items-center gap-2 text-muted text-xs">
+                    <FileText size={12} />
+                    File attached — click Download to retrieve it.
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

@@ -117,6 +117,34 @@ const downloadFile = async (req, res) => {
   }
 };
 
+const updateChallenge = async (req, res) => {
+  const { id } = req.params;
+  const { title, description, type, flag, points_initial, points_min, decay, docker_image, docker_port_internal, start_time, end_time } = req.body;
+  try {
+    const challenge = await Challenge.findByPk(id);
+    if (!challenge) {
+      return res.status(404).json({ message: 'Challenge not found' });
+    }
+    await challenge.update({
+      title,
+      description,
+      type,
+      flag,
+      points_initial,
+      points_min,
+      decay,
+      docker_image,
+      docker_port_internal,
+      start_time: start_time || null,
+      end_time: end_time || null,
+    });
+    res.json(challenge);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Error updating challenge' });
+  }
+};
+
 const deleteChallenge = async (req, res) => {
   try {
     const challenge = await Challenge.findByPk(req.params.id);
@@ -138,4 +166,4 @@ const deleteChallenge = async (req, res) => {
   }
 };
 
-module.exports = { getChallenges, createChallenge, uploadFile, deleteChallenge, downloadFile };
+module.exports = { getChallenges, createChallenge, uploadFile, updateChallenge, deleteChallenge, downloadFile };

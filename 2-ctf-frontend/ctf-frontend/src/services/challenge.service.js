@@ -31,6 +31,13 @@ export const createChallenge = async (data) => {
   return res.data
 }
 
+// PUT /challenges/:id  (admin only)
+// Body: same fields as createChallenge (all optional)
+export const updateChallenge = async (id, data) => {
+  const res = await api.put(`/challenges/${id}`, data)
+  return res.data
+}
+
 // POST /challenges/upload  (admin only, multipart form)
 // Body: FormData with fields: file (file), challengeId (string)
 export const uploadChallengeFile = async (challengeId, file) => {
@@ -81,6 +88,45 @@ export const downloadChallengeFile = async (challengeId) => {
   } catch (error) {
     throw error
   }
+}
+
+// GET /challenges/:id/download  — returns preview metadata (does NOT trigger download)
+// Returns: { type: 'image'|'text'|'other', data: string|null, name: string, size: number, mimeType: string }
+export const fetchFilePreview = async (challengeId) => {
+  const res = await api.get(`/challenges/${challengeId}/download`, { responseType: 'blob' })
+  const blob = res.data
+
+  // Extract filename from Content-Disposition header
+  let name = 'attachment'
+  const cd = res.headers['content-disposition']
+  if (cd) {
+    const m = cd.match(/filename="([^"]+)"/) || cd.match(/filename=([^;\s]+)/)
+    if (m?.[1]) name = m[1]
+  }
+
+  const size = blob.size
+  const mimeType = blob.type || ''
+
+  if (mimeType.startsWith('image/')) {
+    return new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onload = (ev) => resolve({ type: 'image', data: ev.target.result, name, size, mimeType })
+      reader.readAsDataURL(blob)
+    })
+  }
+
+  if (
+    mimeType.startsWith('text/') ||
+    /\.(txt|md|log|json|xml|yaml|yml|csv|sh|py|js|ts|html|css)$/i.test(name)
+  ) {
+    return new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onload = (ev) => resolve({ type: 'text', data: ev.target.result.slice(0, 600), name, size, mimeType })
+      reader.readAsText(blob)
+    })
+  }
+
+  return { type: 'other', data: null, name, size, mimeType }
 }
 
 // DELETE /challenges/:id  (admin only)
