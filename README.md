@@ -1,4 +1,4 @@
-# CTF Platform
+# FlagCult
 
 A self-hosted Capture The Flag platform with dynamic scoring, Docker challenge support, and a real-time leaderboard.
 
